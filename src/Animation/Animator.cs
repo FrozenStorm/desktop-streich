@@ -36,6 +36,13 @@ namespace DesktopStreich.Animation
             _entries.Add(new Entry { Animation = a, Delay = delaySeconds });
         }
 
+        /// Eine noch wartende Animation vorziehen. Läuft sie schon oder ist sie früher dran, ändert sich nichts.
+        public void Hurry(IDesktopAnimation a, double delaySeconds)
+        {
+            foreach (var x in _entries)
+                if (x.Animation == a && !x.Started) x.Delay = Math.Min(x.Delay, delaySeconds);
+        }
+
         public void Start()
         {
             if (_running) return;

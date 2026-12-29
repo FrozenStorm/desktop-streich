@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -87,6 +88,11 @@ namespace DesktopStreich
                 WindowTools.Cloak(_handle, false);
             };
             Loaded += delegate { CompositionTarget.Rendering += onFrame; };
+
+            PreviewMouseDown += delegate(object s, MouseButtonEventArgs m)
+            {
+                if (taskbar.Clicked != null) taskbar.Clicked(m.GetPosition(content).X);
+            };
 
             // Das Startmenü holt die echte Leiste nach vorne.
             _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };

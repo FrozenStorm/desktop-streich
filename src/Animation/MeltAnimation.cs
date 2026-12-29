@@ -16,9 +16,13 @@ namespace DesktopStreich.Animation
         SceneElement _wax;
         double[] _delay, _run, _stretch, _top;
         double _unit;
+        double? _origin;
         bool _fade; // Zeichenfläche endet mitten im Bild: Tropfen dort ausblenden
 
         public MeltAnimation(SceneTaskbar source, Random random) { _source = source; _random = random; }
+
+        /// Vor dem Start: Stelle, an der das Wachs zuerst nachgibt.
+        public void StartAt(double x) { if (_wax == null) _origin = x; }
 
         public void Start(DesktopScene scene)
         {
@@ -43,6 +47,11 @@ namespace DesktopStreich.Animation
             {
                 _delay[x] = 0.30 * wide[x] + 0.13 * mid[x] + 0.03 * fine[x]; // Anteil der Gesamtdauer
                 _run[x] = 0.42 + 0.12 * mid[x];
+                if (_origin == null) continue;
+                // Rund um die Klickstelle sofort und schneller, nach aussen in den normalen Ablauf übergehend.
+                double near = Math.Exp(-Math.Pow((x - _origin.Value) / (110 * _unit), 2));
+                _delay[x] *= 1 - near;
+                _run[x] *= 1 - 0.45 * near * (0.8 + 0.2 * fine[x]);
             }
         }
 

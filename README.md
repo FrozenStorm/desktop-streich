@@ -1,7 +1,7 @@
 # DesktopStreich
 
 Liest den aktuellen Windows-Desktop aus und legt einen randlosen Nachbau über alle Monitore genau dorthin, hinter die offenen Fenster.
-Der erste Klick auf ein Icon startet den Streich: Dieses und danach alle anderen kriechen als Raupen davon. 12 Sekunden nach dem Klick beginnen die Taskleisten zu schmelzen.
+Der erste Klick auf ein Icon startet den Streich: Dieses und danach alle anderen kriechen als Raupen davon. 12 Sekunden nach dem Klick beginnen die Taskleisten zu schmelzen. Klickt jemand vorher auf eine Taskleiste, schmilzt sie sofort ab dieser Stelle.
 Bis dahin funktionieren offene Fenster und die echte Taskleiste ganz normal. Beim ersten Klick wird die Taskleiste unbemerkt durch ihren Nachbau ersetzt.
 Klick markiert, Doppelklick öffnet das echte Programm, auch bei Raupen. Fenster liegen immer vor dem Streich.
 **Ctrl+Alt+F12 beendet jederzeit** (und nur das, ESC bewirkt nichts). Am echten Desktop wird nichts verändert, es wird nur gelesen.

@@ -135,6 +135,7 @@ namespace DesktopStreich.Scene
         public SceneElement Bar;
         public IntPtr Handle; // Fenster der echten Leiste
         public SceneElement Shown; // die Leiste selbst oder ihr Wachs
+        public Action<double> Clicked; // Klick auf die Leiste, mit Abstand vom linken Rand in Pixeln
         public bool Gone; // weggeschmolzen, Fläche ist frei
     }
 }

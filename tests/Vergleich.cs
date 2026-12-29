@@ -119,10 +119,11 @@ static class Vergleich
         foreach (Rectangle b in bars) Check("Taskleiste bleibt nach dem Startmenü abgedeckt", Pid(RootAt(Middle(b))) == run.Id);
         Check("Angeklicktes Icon ist unterwegs", Different(still, Shot(icon, "klick.png")) > 500);
 
-        // Doppelklick auf die Raupe öffnet den echten Papierkorb. Sie kriecht, darum mehrere Versuche.
+        // Doppelklick auf die Raupe öffnet den echten Papierkorb. Sie kriecht, darum zwei Versuche.
+        // Nicht weiter rechts oder später klicken: dort liegen andere Icons, die sonst wirklich starten.
         var known = Windows("CabinetWClass");
         IntPtr w = IntPtr.Zero;
-        for (int t = 0; t < 3 && w == IntPtr.Zero; t++)
+        for (int t = 0; t < 2 && w == IntPtr.Zero; t++)
         {
             SetCursorPos(x + 28 + 14 * t, y + 4); Thread.Sleep(60); Click(); Thread.Sleep(80); Click();
             for (int i = 0; i < 20 && w == IntPtr.Zero; i++)
@@ -137,6 +138,26 @@ static class Vergleich
         Check("Doppelklick auf Raupe öffnet das Programm sichtbar", w != IntPtr.Zero && RootAt(c) == w);
         SetCursorPos(x, y + 900); Thread.Sleep(60); Click(); Thread.Sleep(300);
         Check("Klick auf den Hintergrund verdeckt es nicht", w != IntPtr.Zero && RootAt(c) == w);
+        if (bars.Count > 0)
+        {
+            // Klick auf die Leiste: schmilzt sofort an dieser Stelle, die zweite folgt 5 s später.
+            var spot = new Rectangle(Middle(bars[0]).X - 40, bars[0].Y, 80, bars[0].Height);
+            int[] solid = Shot(spot, null);
+            int[] other = bars.Count > 1 ? Shot(bars[1], null) : null;
+            SetCursorPos(Middle(bars[0]).X, Middle(bars[0]).Y); Thread.Sleep(60); Click();
+            SetCursorPos(x, y + 300);
+            Thread.Sleep(2500);
+            int melted = Different(solid, Shot(spot, null));
+            Shot(bars[0], "schmelzen.png");
+            Check("Angeklickte Taskleiste schmilzt nach 2.5 s (" + melted + " von " + solid.Length + " Pixeln anders)", melted > solid.Length / 5);
+            if (other != null)
+            {
+                Check("Andere Taskleiste ist noch ganz", Different(other, Shot(bars[1], null)) < 1500);
+                Thread.Sleep(4500);
+                Check("Andere Taskleiste folgt", Different(other, Shot(bars[1], null)) > 1500);
+            }
+        }
+
         Shot(_screen, "offen.png");
         Quit(run, "Beenden mit geöffnetem Programm");
         Thread.Sleep(200);
