@@ -24,23 +24,19 @@ namespace DesktopStreich.Capture
         public System.IntPtr ShellId; // Kennung (PIDL), mit der Windows den echten Eintrag öffnet
     }
 
-    sealed class TaskbarPart { public string Name; public Rectangle Bounds; }
-
     sealed class TaskbarInfo
     {
+        public System.IntPtr Handle; // Fenster der echten Leiste
         public Sprite Image;
-        /// Knöpfe, Uhr usw. mit Position relativ zur Taskleiste.
-        public List<TaskbarPart> Parts = new List<TaskbarPart>();
     }
 
-    /// Ergebnis der Analyse: reine Daten, unabhängig von der Darstellung.
+    /// Ergebnis der Analyse ohne Taskleisten (die liest TaskbarReader erst, wenn der Streich beginnt): reine Daten, unabhängig von der Darstellung.
     sealed class DesktopSnapshot
     {
         /// Gesamtfläche aller Monitore in Bildschirmkoordinaten.
         public Rectangle Bounds;
         public List<Sprite> Wallpapers = new List<Sprite>(); // eines pro Monitor
         public List<IconInfo> Icons = new List<IconInfo>();
-        public List<TaskbarInfo> Taskbars = new List<TaskbarInfo>();
         /// Sichtbares auf der Icon-Ebene, das keinem Icon zugeordnet werden konnte.
         public Sprite Rest;
         public bool UsedFallback;
@@ -59,11 +55,8 @@ namespace DesktopStreich.Capture
                 Save(log, dir, "icon" + i.ToString("00"), s.Icons[i].Name, s.Icons[i].Icon);
                 Save(log, dir, "text" + i.ToString("00"), s.Icons[i].Name, s.Icons[i].Label);
             }
-            for (int i = 0; i < s.Taskbars.Count; i++)
-            {
-                Save(log, dir, "taskleiste" + i, "", s.Taskbars[i].Image);
-                foreach (var p in s.Taskbars[i].Parts) log.AppendLine("    " + p.Bounds + " " + p.Name);
-            }
+            List<TaskbarInfo> bars = TaskbarReader.Read(s.Bounds);
+            for (int i = 0; i < bars.Count; i++) Save(log, dir, "taskleiste" + i, "", bars[i].Image);
             Save(log, dir, "rest", "", s.Rest);
             File.WriteAllText(Path.Combine(dir, "elemente.txt"), log.ToString(), Encoding.UTF8);
         }

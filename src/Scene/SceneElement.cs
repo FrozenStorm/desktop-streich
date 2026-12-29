@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.Windows;
 using System.Windows.Controls;
@@ -134,7 +133,8 @@ namespace DesktopStreich.Scene
     sealed class SceneTaskbar
     {
         public SceneElement Bar;
-        public List<TaskbarPart> Parts;
+        public IntPtr Handle; // Fenster der echten Leiste
+        public SceneElement Shown; // die Leiste selbst oder ihr Wachs
         public bool Gone; // weggeschmolzen, Fläche ist frei
     }
 }

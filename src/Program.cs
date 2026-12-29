@@ -60,30 +60,23 @@ namespace DesktopStreich
             var scene = new DesktopScene(snapshot);
             var animator = new Animator(scene);
             int preview = Array.IndexOf(args, "--vorschau");
+            int from = Array.IndexOf(args, "--ab");
+            bool wait = !args.Contains("--still");
+            if (preview >= 0 || from >= 0)
+            {
+                wait = false;
+                scene.AddTaskbars(TaskbarReader.Read(snapshot.Bounds));
+                Prank.Schedule(scene, animator, null, new Random());
+            }
             if (preview >= 0 && preview + 2 < args.Length)
             {
-                Prank.Schedule(scene, animator, null, new Random());
                 Preview.Render(scene, animator, args[preview + 1], args.Skip(preview + 2).ToArray());
                 return 0;
             }
-
-            int from = Array.IndexOf(args, "--ab");
-            bool started = args.Contains("--still");
             if (from >= 0 && from + 1 < args.Length)
-            {
-                Prank.Schedule(scene, animator, null, new Random());
                 animator.FastForward(double.Parse(args[from + 1], CultureInfo.InvariantCulture));
-                started = true;
-            }
 
-            var stage = new StageWindow(scene, animator);
-            stage.Input.Clicked += delegate(SceneIcon icon)
-            {
-                if (started) return;
-                started = true;
-                Prank.Schedule(scene, animator, icon, new Random());
-            };
-            int code = app.Run(stage);
+            int code = app.Run(new StageWindow(scene, animator, wait));
             int measure = Array.IndexOf(args, "--messen");
             if (measure >= 0 && measure + 1 < args.Length)
                 File.WriteAllText(args[measure + 1], string.Format(CultureInfo.InvariantCulture,

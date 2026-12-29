@@ -7,7 +7,6 @@ $bin = Join-Path $PSScriptRoot 'bin'
 New-Item -ItemType Directory -Force $bin | Out-Null
 
 $refs = @("$fw\WPF\WindowsBase.dll", "$fw\WPF\PresentationCore.dll", "$fw\WPF\PresentationFramework.dll",
-          "$fw\WPF\UIAutomationClient.dll", "$fw\WPF\UIAutomationTypes.dll",
           "$fw\System.Core.dll", "$fw\System.Xaml.dll", "$fw\System.Drawing.dll") | ForEach-Object { "/r:$_" }
 $src = Get-ChildItem (Join-Path $PSScriptRoot 'src') -Recurse -Filter *.cs | ForEach-Object FullName
 

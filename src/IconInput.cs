@@ -13,27 +13,32 @@ namespace DesktopStreich
     /// Mausbedienung wie auf dem echten Desktop: Klick markiert, Doppelklick öffnet, auch bei kriechenden Raupen.
     sealed class IconInput
     {
-        public event Action<SceneIcon> Clicked, Opening;
+        public event Action<SceneIcon> Clicked;
 
         readonly DesktopScene _scene;
         readonly Border _hoverFrame, _selectFrame;
         SceneIcon _hover, _selected;
         Point? _start, _mouse;
 
-        public IconInput(DesktopScene scene, Window window)
+        public IconInput(DesktopScene scene)
         {
             _scene = scene;
             _hoverFrame = Frame(0x20, 0x30);
             _selectFrame = Frame(0x38, 0x60);
+            CompositionTarget.Rendering += delegate { UpdateFrames(); };
+        }
+
+        /// Mausereignisse eines Fensters übernehmen, das (einen Teil der) Szene zeigt.
+        public void Attach(Window window)
+        {
             window.MouseMove += delegate(object s, MouseEventArgs e)
             {
-                Point p = e.GetPosition(scene.Root);
+                Point p = e.GetPosition(_scene.Root);
                 if (_start == null) _start = p; // beim Erscheinen des Fensters noch nichts hervorheben
                 if (p != _start) _mouse = p;
             };
             window.MouseLeave += delegate { _mouse = null; };
             window.MouseLeftButtonDown += OnDown;
-            CompositionTarget.Rendering += delegate { UpdateFrames(); };
         }
 
         void OnDown(object sender, MouseButtonEventArgs e)
@@ -44,7 +49,6 @@ namespace DesktopStreich
             if (hit == null) return;
             if (Clicked != null) Clicked(hit);
             if (!open || hit.ShellId == IntPtr.Zero) return;
-            if (Opening != null) Opening(hit);
             Open(hit.ShellId);
         }
 

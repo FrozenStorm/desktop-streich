@@ -66,7 +66,6 @@ namespace DesktopStreich.Capture
                 item.Dispose();
             }
 
-            snap.Taskbars = TaskbarReader.Read(snap.Bounds);
             return snap;
         }
 

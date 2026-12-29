@@ -35,8 +35,16 @@ namespace DesktopStreich.Scene
                     Icon = i.Icon == null ? null : Add(i.Name, ElementKind.Icon, i.Icon),
                     Label = i.Label == null ? null : Add(i.Name, ElementKind.Label, i.Label)
                 });
-            foreach (var t in s.Taskbars)
-                Taskbars.Add(new SceneTaskbar { Bar = Add("Taskleiste", ElementKind.Taskbar, t.Image), Parts = t.Parts });
+        }
+
+        /// Erst beim Beginn des Streichs aufrufen; bis dahin ist die echte Taskleiste zu sehen.
+        public void AddTaskbars(List<TaskbarInfo> bars)
+        {
+            foreach (var t in bars)
+            {
+                SceneElement bar = Add("Taskleiste", ElementKind.Taskbar, t.Image);
+                Taskbars.Add(new SceneTaskbar { Bar = bar, Shown = bar, Handle = t.Handle });
+            }
         }
 
         /// Neues Element auf die Ebene seiner Art legen (Hintergrund < Icon < Schrift < Taskleiste < Effekt).

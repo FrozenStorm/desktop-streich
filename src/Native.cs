@@ -49,16 +49,11 @@ namespace DesktopStreich
         [DllImport("user32")] public static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
         [DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
 
-        public delegate void WinEventProc(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
-        [DllImport("user32")] public static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc p, uint process, uint thread, uint flags);
-        [DllImport("user32")] public static extern bool IsWindow(IntPtr h);
-        [DllImport("user32")] public static extern bool IsHungAppWindow(IntPtr h);
-        [DllImport("user32")] public static extern bool IsIconic(IntPtr h);
+        [DllImport("dwmapi")] public static extern int DwmSetWindowAttribute(IntPtr h, int attribute, ref int value, int size);
+        [DllImport("user32")] public static extern IntPtr GetWindow(IntPtr h, uint relation);
         [DllImport("user32")] public static extern int GetWindowLong(IntPtr h, int i);
         [DllImport("user32")] public static extern int SetWindowLong(IntPtr h, int i, int v);
-        [DllImport("user32")] public static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32")] public static extern bool AllowSetForegroundWindow(int process);
-        [DllImport("dwmapi")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out int value, int size);
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         public struct SHELLEXECUTEINFO

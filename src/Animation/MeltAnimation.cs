@@ -30,6 +30,7 @@ namespace DesktopStreich.Animation
             int height = bar.Height + Math.Min(below, (int)(420 * _unit));
             _wax = scene.Add(bar.Name, ElementKind.Taskbar, new Sprite(new PixelBuffer(bar.Width, height), new Point((int)bar.HomeX, (int)bar.HomeY)));
             bar.Visible = false;
+            _source.Shown = _wax;
             _fade = height < bar.Height + below;
 
             int w = bar.Width;
@@ -59,6 +60,7 @@ namespace DesktopStreich.Animation
             if (_wax == null) return;
             _scene.Remove(_wax);
             _source.Bar.Visible = true;
+            _source.Shown = _source.Bar;
             _source.Gone = false;
         }
 
