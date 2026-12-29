@@ -4,12 +4,12 @@ Liest den aktuellen Windows-Desktop aus und legt einen randlosen Nachbau über a
 Der erste Klick auf ein Icon startet den Streich: Dieses und danach alle anderen kriechen als Raupen davon. 12 Sekunden nach dem Klick beginnen die Taskleisten zu schmelzen.
 Bis dahin funktionieren offene Fenster und die echte Taskleiste ganz normal. Beim ersten Klick wird die Taskleiste unbemerkt durch ihren Nachbau ersetzt.
 Klick markiert, Doppelklick öffnet das echte Programm, auch bei Raupen. Fenster liegen immer vor dem Streich.
-**ESC beendet jederzeit.** Am echten Desktop wird nichts verändert, es wird nur gelesen.
+**Ctrl+Alt+F12 beendet jederzeit** (und nur das, ESC bewirkt nichts). Am echten Desktop wird nichts verändert, es wird nur gelesen.
 
 ## Bauen und starten
 
     powershell -ExecutionPolicy Bypass -File build.ps1          # erzeugt bin\DesktopStreich.exe
-    powershell -ExecutionPolicy Bypass -File build.ps1 -Test    # zusätzlich Pixelvergleich und ESC-Test (minimiert kurz alle Fenster und bewegt die Maus)
+    powershell -ExecutionPolicy Bypass -File build.ps1 -Test    # zusätzlich Pixelvergleich und Bedienungstest (minimiert kurz alle Fenster und bewegt die Maus)
 
 Es ist nichts zu installieren: Der Compiler (C# 5) und .NET Framework 4.8 gehören zu Windows 10/11.
 
@@ -30,14 +30,14 @@ Fehler landen in `%TEMP%\DesktopStreich.log`.
 - `src/Scene`: `DesktopScene` stellt jedes Teil als `SceneElement` dar (Position, Skalierung, Drehung, Deckkraft, Rohpixel). `Slice` zerlegt ein Element in Streifen.
 - `src/Animation`: `Prank` ist das Drehbuch mit allen Zeiten, `CaterpillarAnimation` und `MeltAnimation` sind die Effekte, der `Animator` treibt sie pro Bild an.
 - `src/IconInput.cs`: Maus auf Icons und Raupen. `src/StageWindow.cs`: der Nachbau, dem Desktop zugeordnet und darum immer hinten. `src/TaskbarCover.cs`: Abdeckung der echten Taskleiste.
-- `src/EscapeGuard.cs`: ESC in eigenem Thread, wirkt auch ohne Fokus und bei hängender Animation.
+- `src/ExitGuard.cs`: Ctrl+Alt+F12 in eigenen Threads, wirkt auch ohne Fokus, bei belegtem Kürzel und bei hängender Animation.
 
 Neue Animation: Klasse mit `IDesktopAnimation` (`Start`, `Update`, `Stop`) in `src/Animation` anlegen und in `Prank.cs` einplanen.
 
 ## Grenzen
 
 - Kein Rechtsklickmenü, kein Verschieben von Icons, die nachgebaute Taskleiste reagiert nicht.
-- ESC gilt systemweit: Solange die Anwendung läuft, beendet es sie auch aus anderen Programmen heraus.
+- Ändert sich die Bildschirmauflösung oder startet der Explorer neu, beendet sich die Anwendung.
 - Automatisch ausgeblendete Taskleisten werden nicht ersetzt.
 - Pixelgenau ist der Nachbau auf Windows 11 ab 24H2 (dort liegen die Icons auf einer eigenen Ebene). Ältere Versionen nutzen den Ersatzweg: Hintergrund, Icons und Schrift werden neu gezeichnet, sehr ähnlich, aber ohne Verknüpfungspfeile.
 - Getestet mit zwei Monitoren bei 100 % Skalierung.

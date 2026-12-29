@@ -1,6 +1,5 @@
 using System;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using DesktopStreich.Animation;
@@ -52,9 +51,8 @@ namespace DesktopStreich
                 if (scene.Taskbars.Count > 0) TaskbarCover.CoverAll(scene, _input); // vorgespult gestartet
             };
             DpiChanged += delegate { Dispatcher.BeginInvoke(new Action(Fit)); };
-            KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Escape) EscapeGuard.Close(); };
             // Nach einer Auflösungsänderung stimmt der Nachbau nicht mehr.
-            SystemEvents.DisplaySettingsChanged += delegate { EscapeGuard.Close(); };
+            SystemEvents.DisplaySettingsChanged += delegate { if (DesktopAnalyzer.ScreenBounds() != scene.Snapshot.Bounds) ExitGuard.Close(); };
         }
 
         /// Erster Klick auf ein Icon: Taskleisten im jetzigen Zustand nachbauen, abdecken, Streich starten.

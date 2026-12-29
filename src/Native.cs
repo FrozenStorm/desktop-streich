@@ -8,7 +8,6 @@ namespace DesktopStreich
     static class Native
     {
         public delegate bool EnumProc(IntPtr h, IntPtr l);
-        public delegate IntPtr HookProc(int code, IntPtr w, IntPtr l);
 
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT
@@ -44,12 +43,11 @@ namespace DesktopStreich
         [DllImport("user32")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
 
         [DllImport("user32", SetLastError = true)] public static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
+        [DllImport("user32")] public static extern short GetAsyncKeyState(int key);
         [DllImport("user32")] public static extern int GetMessage(out MSG m, IntPtr h, uint min, uint max);
-        [DllImport("user32", SetLastError = true)] public static extern IntPtr SetWindowsHookEx(int id, HookProc p, IntPtr mod, uint thread);
-        [DllImport("user32")] public static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
-        [DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
 
         [DllImport("dwmapi")] public static extern int DwmSetWindowAttribute(IntPtr h, int attribute, ref int value, int size);
+        [DllImport("user32", CharSet = CharSet.Unicode)] public static extern bool SetProp(IntPtr h, string name, IntPtr value);
         [DllImport("user32")] public static extern IntPtr GetWindow(IntPtr h, uint relation);
         [DllImport("user32")] public static extern int GetWindowLong(IntPtr h, int i);
         [DllImport("user32")] public static extern int SetWindowLong(IntPtr h, int i, int v);

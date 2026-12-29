@@ -45,8 +45,8 @@ namespace DesktopStreich
         static int Run(string[] args)
         {
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-            // Vor der Analyse starten, damit ESC wirklich jederzeit gilt.
-            EscapeGuard.Start(app.Dispatcher);
+            // Vor der Analyse starten, damit Ctrl+Alt+F12 wirklich jederzeit gilt.
+            ExitGuard.Start(app.Dispatcher);
 
             DesktopSnapshot snapshot = DesktopAnalyzer.Analyze(args.Contains("--fallback"));
 

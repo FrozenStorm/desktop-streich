@@ -8,13 +8,15 @@ namespace DesktopStreich.Capture
     /// Zerlegt den echten Desktop in Einzelteile. Liest nur, verändert nichts.
     static class DesktopAnalyzer
     {
+        /// Gesamtfläche aller Monitore.
+        public static Rectangle ScreenBounds()
+        {
+            return new Rectangle(Native.GetSystemMetrics(76), Native.GetSystemMetrics(77), Native.GetSystemMetrics(78), Native.GetSystemMetrics(79));
+        }
+
         public static DesktopSnapshot Analyze(bool forceFallback)
         {
-            var snap = new DesktopSnapshot
-            {
-                Bounds = new Rectangle(Native.GetSystemMetrics(76), Native.GetSystemMetrics(77),
-                                       Native.GetSystemMetrics(78), Native.GetSystemMetrics(79))
-            };
+            var snap = new DesktopSnapshot { Bounds = ScreenBounds() };
             var monitors = new List<Rectangle>();
             Native.MonitorProc add = delegate(IntPtr m, IntPtr dc, ref Native.RECT r, IntPtr l)
             {

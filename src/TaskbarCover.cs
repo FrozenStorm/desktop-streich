@@ -108,12 +108,17 @@ namespace DesktopStreich
         /// Nicht in Alt+Tab und ohne Fokus beim Anklicken, wie der echte Desktop.
         public static void MakePassive(IntPtr h)
         {
-            Native.SetWindowLong(h, -20, Native.GetWindowLong(h, -20) | 0x80 /*TOOLWINDOW*/);
+            Native.SetWindowLong(h, -20, Native.GetWindowLong(h, -20) | 0x80 | 0x08000000 /*TOOLWINDOW, NOACTIVATE*/);
             HwndSource.FromHwnd(h).AddHook(OnMessage);
+            // Sonst hält Windows das bildschirmfüllende Fenster für eine Vollbild-Anwendung
+            // und lässt die echte Taskleiste dahinter verschwinden.
+            Native.SetProp(h, "NonRudeHWND", new IntPtr(1));
         }
 
         static IntPtr OnMessage(IntPtr h, int message, IntPtr w, IntPtr l, ref bool handled)
         {
+            // Schliessen (z.B. Alt+F4) nur über Ctrl+Alt+F12.
+            if (message == 0x10 /*WM_CLOSE*/ && !ExitGuard.Closing) { handled = true; return IntPtr.Zero; }
             if (message != 0x21 /*WM_MOUSEACTIVATE*/) return IntPtr.Zero;
             handled = true;
             return new IntPtr(3 /*MA_NOACTIVATE*/);

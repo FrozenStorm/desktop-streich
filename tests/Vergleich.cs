@@ -56,6 +56,7 @@ static class Vergleich
             else if (now != old) moved++;
         }
         Check("Offene Fenster und Taskleisten unverändert sichtbar (" + moved + " von " + n + " Messpunkten anders, " + desktop + " auf dem Desktop)", moved == 0);
+        CheckBars("nach dem Start");
         Check("Fokus bleibt beim bisherigen Programm", GetForegroundWindow() == focus);
 
         int[] real = Print(progman, null), copy = Print(stage, "nachbau.png");
@@ -68,7 +69,7 @@ static class Vergleich
             diff++; max = Math.Max(max, e);
         }
         Check("Nachbau gleicht dem Desktop: " + diff + " abweichende Pixel, höchstens um " + max + " von 255", max <= 2);
-        Escape(run, "ESC vor dem ersten Klick");
+        Quit(run, "Beenden vor dem ersten Klick");
     }
 
     static void Prank()
@@ -91,6 +92,16 @@ static class Vergleich
         int[] still = Shot(icon, null);
         Thread.Sleep(3000);
         Check("Ohne Klick bewegt sich nichts", Different(still, Shot(icon, null)) == 0);
+
+        // Leere Stellen anklicken (auf jedem Monitor), auch doppelt: Taskleisten bleiben echt und vorne, nichts startet.
+        foreach (Rectangle b in bars)
+        {
+            SetCursorPos(b.X + b.Width / 2 + 200, b.Y - 60); Thread.Sleep(60);
+            Click(); Thread.Sleep(80); Click(); Thread.Sleep(900);
+            CheckBars("nach Klick auf leere Stelle");
+        }
+        SetCursorPos(x, y + 300); Thread.Sleep(300);
+        Check("Leere Stelle startet den Streich nicht", Different(still, Shot(icon, null)) == 0);
 
         var before = new List<int[]>();
         foreach (Rectangle b in bars) before.Add(Shot(b, "leiste" + before.Count + "-vorher.png"));
@@ -127,7 +138,7 @@ static class Vergleich
         SetCursorPos(x, y + 900); Thread.Sleep(60); Click(); Thread.Sleep(300);
         Check("Klick auf den Hintergrund verdeckt es nicht", w != IntPtr.Zero && RootAt(c) == w);
         Shot(_screen, "offen.png");
-        Escape(run, "ESC mit geöffnetem Programm");
+        Quit(run, "Beenden mit geöffnetem Programm");
         Thread.Sleep(200);
         Check("Echte Taskleiste ist danach wieder da", Pid(RootAt(Middle(bars[0]))) != run.Id && ClassOf(RootAt(Middle(bars[0]))) == "Shell_TrayWnd" || bars.Count == 0);
         if (w != IntPtr.Zero) PostMessage(w, 0x10 /*WM_CLOSE*/, IntPtr.Zero, IntPtr.Zero);
@@ -140,14 +151,32 @@ static class Vergleich
         Process run = Start("--ab 21 --messen \"" + fps + "\"");
         Thread.Sleep(4000);
         Shot(_screen, "streich.png");
-        Escape(run, "ESC unter Vollast");
+        Quit(run, "Beenden unter Vollast");
         Console.WriteLine("        " + (File.Exists(fps) ? File.ReadAllText(fps) : "keine Messung (hart beendet)"));
+        // Kürzel von einem anderen Programm belegt
+        bool taken = RegisterHotKey(IntPtr.Zero, 1, 3, 0x7B);
+        run = Start("");
+        Thread.Sleep(300);
+        Quit(run, "Beenden bei belegtem Kürzel (" + taken + ")");
+        UnregisterHotKey(IntPtr.Zero, 1);
         run = Process.Start(_exe);
         Thread.Sleep(150);
-        Escape(run, "ESC kurz nach dem Start");
+        Quit(run, "Beenden kurz nach dem Start");
     }
 
     #region Hilfen
+
+    /// Windows darf den Nachbau nicht für eine Vollbild-Anwendung halten, sonst verlieren die Leisten "immer im Vordergrund".
+    static void CheckBars(string when)
+    {
+        foreach (string c in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
+            foreach (IntPtr h in Windows(c))
+            {
+                RECT r; GetWindowRect(h, out r);
+                var p = new Point((r.L + r.R) / 2, (r.T + r.B) / 2);
+                Check("Echte Taskleiste " + when + " vorne", RootAt(p) == h && (GetWindowLong(h, -20) & 8) != 0);
+            }
+    }
 
     static int Int(Match m, int g) { return int.Parse(m.Groups[g].Value); }
     static Point Middle(Rectangle r) { return new Point(r.X + r.Width / 2, r.Y + r.Height / 2); }
@@ -200,12 +229,16 @@ static class Vergleich
         return p;
     }
 
-    static void Escape(Process p, string what)
+    static void Quit(Process p, string what)
     {
-        var sw = Stopwatch.StartNew();
         Key(0x1B);
+        Check("ESC beendet nicht", !p.WaitForExit(400));
+        var sw = Stopwatch.StartNew();
+        keybd_event(0x11, 1, 0, IntPtr.Zero); keybd_event(0x12, 1, 0, IntPtr.Zero); keybd_event(0x7B, 1, 0, IntPtr.Zero);
+        Thread.Sleep(60);
+        keybd_event(0x7B, 1, 2, IntPtr.Zero); keybd_event(0x12, 1, 2, IntPtr.Zero); keybd_event(0x11, 1, 2, IntPtr.Zero);
         bool gone = p.WaitForExit(3000);
-        Check(what + ": beendet nach " + sw.ElapsedMilliseconds + " ms", gone);
+        Check(what + " mit Ctrl+Alt+F12 nach " + sw.ElapsedMilliseconds + " ms", gone);
         if (!gone) p.Kill();
     }
 
@@ -240,6 +273,8 @@ static class Vergleich
     [DllImport("user32")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
     [DllImport("user32")] static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32")] static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra);
+    [DllImport("user32")] static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
+    [DllImport("user32")] static extern bool UnregisterHotKey(IntPtr h, int id);
     [DllImport("user32")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
     [DllImport("user32")] static extern bool SetCursorPos(int x, int y);
@@ -248,6 +283,7 @@ static class Vergleich
     [DllImport("user32")] static extern IntPtr WindowFromPoint(Point p);
     [DllImport("user32")] static extern IntPtr GetAncestor(IntPtr h, uint f);
     [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32")] static extern bool IsIconic(IntPtr h);
     [DllImport("user32")] static extern bool ShowWindow(IntPtr h, int c);
     [DllImport("user32")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
