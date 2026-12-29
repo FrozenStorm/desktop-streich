@@ -19,6 +19,9 @@ namespace DesktopStreich.Capture
         public string Name;
         public Sprite Icon;   // nur das Symbol
         public Sprite Label;  // nur der Schriftzug (mit Schatten)
+        internal ShellItem Source;   // nur während der Analyse gültig
+        public Rectangle Cell;       // anklickbare Fläche in Ruhe
+        public System.IntPtr ShellId; // Kennung (PIDL), mit der Windows den echten Eintrag öffnet
     }
 
     sealed class TaskbarPart { public string Name; public Rectangle Bounds; }

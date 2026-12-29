@@ -31,7 +31,7 @@ namespace DesktopStreich.Scene
             foreach (var i in s.Icons)
                 Icons.Add(new SceneIcon
                 {
-                    Name = i.Name,
+                    Name = i.Name, Cell = i.Cell, ShellId = i.ShellId,
                     Icon = i.Icon == null ? null : Add(i.Name, ElementKind.Icon, i.Icon),
                     Label = i.Label == null ? null : Add(i.Name, ElementKind.Label, i.Label)
                 });
@@ -77,6 +77,21 @@ namespace DesktopStreich.Scene
         {
             foreach (var p in parts) Remove(p);
             e.Visible = true;
+        }
+
+        /// Oberstes Icon bzw. oberste Raupe an einer Stelle, sonst null.
+        public SceneIcon IconAt(System.Windows.Point p)
+        {
+            foreach (var t in Taskbars)
+                if (t.Bar.Visible && new System.Windows.Rect(t.Bar.X, t.Bar.Y, t.Bar.Width, t.Bar.Height).Contains(p)) return null;
+            SceneIcon best = null;
+            int top = -1;
+            foreach (var i in Icons)
+            {
+                int z = i.Body == null ? 0 : Panel.GetZIndex(i.Body.Visual);
+                if (z > top && i.Contains(p)) { best = i; top = z; }
+            }
+            return best;
         }
 
         /// Übliche Icongrösse in Pixeln, Massstab für Effekte bei unterschiedlicher Skalierung.

@@ -50,6 +50,8 @@ namespace DesktopStreich.Scene
             Apply();
         }
 
+        internal Matrix Transform { get { return _transform.Matrix; } }
+
         public void Reset()
         {
             X = HomeX; Y = HomeY; ScaleX = ScaleY = 1; Rotation = 0; PivotX = PivotY = 0.5; Opacity = 1; Visible = true;
@@ -94,6 +96,39 @@ namespace DesktopStreich.Scene
     {
         public string Name;
         public SceneElement Icon, Label; // eines davon kann null sein
+        public IntPtr ShellId;
+        internal Rectangle Cell;
+
+        /// Als Raupe: Element mit dem Körper und dessen Fläche darin. Sonst null.
+        public SceneElement Body;
+        public Rect BodyArea;
+
+        /// Umriss auf dem Bildschirm, für Markierung und Mausberührung.
+        public Rect Bounds
+        {
+            get
+            {
+                if (Body == null) return new Rect(Cell.X, Cell.Y, Cell.Width, Cell.Height);
+                Rect r = Rect.Transform(BodyArea, Body.Transform);
+                if (Icon != null) r.Union(Rect.Transform(new Rect(0, 0, Icon.Width, Icon.Height), Icon.Transform));
+                r.Inflate(4, 4);
+                return r;
+            }
+        }
+
+        internal bool Contains(System.Windows.Point p)
+        {
+            if (Body == null) return Bounds.Contains(p);
+            return Inside(Body, BodyArea, p) || (Icon != null && Inside(Icon, new Rect(0, 0, Icon.Width, Icon.Height), p));
+        }
+
+        static bool Inside(SceneElement e, Rect area, System.Windows.Point p)
+        {
+            Matrix m = e.Transform;
+            if (!m.HasInverse) return false;
+            m.Invert();
+            return area.Contains(m.Transform(p));
+        }
     }
 
     sealed class SceneTaskbar

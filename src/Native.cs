@@ -49,6 +49,28 @@ namespace DesktopStreich
         [DllImport("user32")] public static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
         [DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
 
+        public delegate void WinEventProc(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
+        [DllImport("user32")] public static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc p, uint process, uint thread, uint flags);
+        [DllImport("user32")] public static extern bool IsWindow(IntPtr h);
+        [DllImport("user32")] public static extern bool IsHungAppWindow(IntPtr h);
+        [DllImport("user32")] public static extern bool IsIconic(IntPtr h);
+        [DllImport("user32")] public static extern int GetWindowLong(IntPtr h, int i);
+        [DllImport("user32")] public static extern int SetWindowLong(IntPtr h, int i, int v);
+        [DllImport("user32")] public static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32")] public static extern bool AllowSetForegroundWindow(int process);
+        [DllImport("dwmapi")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out int value, int size);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        public struct SHELLEXECUTEINFO
+        {
+            public int Size; public uint Mask; public IntPtr Hwnd;
+            public string Verb, File, Parameters, Directory;
+            public int Show; public IntPtr Instance, IdList;
+            public string Class; public IntPtr ClassKey; public uint HotKey; public IntPtr Icon, Process;
+        }
+        [DllImport("shell32", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool ShellExecuteEx(ref SHELLEXECUTEINFO info);
+        [DllImport("shell32")] public static extern int SHGetIDListFromObject([MarshalAs(UnmanagedType.IUnknown)] object o, out IntPtr id);
+
         [DllImport("gdi32")] public static extern IntPtr CreateCompatibleDC(IntPtr dc);
         [DllImport("gdi32")] public static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32")] public static extern IntPtr SelectObject(IntPtr dc, IntPtr o);

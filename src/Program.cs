@@ -20,7 +20,7 @@ namespace DesktopStreich
     ///   --still           nur der Nachbau, ohne Animationen
     ///   --vorschau ORDNER SEKUNDE...  Einzelbilder des Streichs speichern, ohne Vollbild
     ///   --fallback        Ersatzweg für ältere Windows-Versionen erzwingen
-    ///   --ab SEKUNDE      zu einer späteren Stelle des Streichs vorspulen
+    ///   --ab SEKUNDE      ohne Klick beginnen und zu dieser Stelle des Streichs vorspulen
     ///   --messen DATEI    Bildrate beim Beenden speichern
     ///   --export ORDNER   erkannte Elemente als PNG + Liste speichern, ohne Vollbild
     static class Program
@@ -59,20 +59,31 @@ namespace DesktopStreich
 
             var scene = new DesktopScene(snapshot);
             var animator = new Animator(scene);
-            if (!args.Contains("--still")) Prank.Schedule(scene, animator, new Random());
-
             int preview = Array.IndexOf(args, "--vorschau");
             if (preview >= 0 && preview + 2 < args.Length)
             {
+                Prank.Schedule(scene, animator, null, new Random());
                 Preview.Render(scene, animator, args[preview + 1], args.Skip(preview + 2).ToArray());
                 return 0;
             }
 
             int from = Array.IndexOf(args, "--ab");
+            bool started = args.Contains("--still");
             if (from >= 0 && from + 1 < args.Length)
+            {
+                Prank.Schedule(scene, animator, null, new Random());
                 animator.FastForward(double.Parse(args[from + 1], CultureInfo.InvariantCulture));
+                started = true;
+            }
 
-            int code = app.Run(new StageWindow(scene, animator));
+            var stage = new StageWindow(scene, animator);
+            stage.Input.Clicked += delegate(SceneIcon icon)
+            {
+                if (started) return;
+                started = true;
+                Prank.Schedule(scene, animator, icon, new Random());
+            };
+            int code = app.Run(stage);
             int measure = Array.IndexOf(args, "--messen");
             if (measure >= 0 && measure + 1 < args.Length)
                 File.WriteAllText(args[measure + 1], string.Format(CultureInfo.InvariantCulture,

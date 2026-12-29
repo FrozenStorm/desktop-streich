@@ -58,6 +58,9 @@ namespace DesktopStreich.Animation
             label.Visible = false;
             if (_source.Icon != null) scene.Raise(_source.Icon);
             scene.Raise(_body);
+            _source.Body = _body;
+            double foot = 6 * _unit, face = 12 * _unit;
+            _source.BodyArea = new System.Windows.Rect(pad - face, pad, _length + 2 * face, hump + label.Height + foot);
 
             if (_source.Icon != null)
             {
@@ -100,6 +103,7 @@ namespace DesktopStreich.Animation
         {
             if (_body == null) return;
             _scene.Remove(_body);
+            _source.Body = null;
             _source.Label.Visible = true;
             if (_source.Icon != null) _source.Icon.Reset();
         }

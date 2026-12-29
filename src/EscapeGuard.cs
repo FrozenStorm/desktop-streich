@@ -49,6 +49,7 @@ namespace DesktopStreich
             new Thread(delegate()
             {
                 Thread.Sleep(700);
+                try { WindowLayer.Release(); } catch { }
                 Process.GetCurrentProcess().Kill();
             }) { IsBackground = true }.Start();
             _ui.BeginInvoke(DispatcherPriority.Send, new Action(delegate { Application.Current.Shutdown(); }));

@@ -11,6 +11,7 @@ namespace DesktopStreich.Capture
         public string Name;
         public Rectangle IconRect;
         public Rectangle LabelArea; // Bereich, in dem der Schriftzug liegen kann
+        public IntPtr ShellId;      // absolute PIDL
         public object Item;         // IShellItem
         public void Dispose() { if (Item != null) { Marshal.ReleaseComObject(Item); Item = null; } }
     }
@@ -52,10 +53,13 @@ namespace DesktopStreich.Capture
                     string name;
                     ((IShellItem)item).GetDisplayName(0, out name);
                     var icon = new Rectangle(p.X, p.Y, size, size);
+                    IntPtr id;
+                    Native.SHGetIDListFromObject(item, out id); // bleibt bis zum Programmende gültig
                     result.Add(new ShellItem
                     {
                         Name = name,
                         Item = item,
+                        ShellId = id,
                         IconRect = icon,
                         LabelArea = new Rectangle(p.X + size / 2 - spacing.X / 2, icon.Bottom, spacing.X, Math.Max(16, spacing.Y - size))
                     });
@@ -98,7 +102,9 @@ namespace DesktopStreich.Capture
         void _6(); void _7(); void _8();
         [PreserveSig] int GetItemPosition(IntPtr pidl, out Native.POINT p);
         [PreserveSig] int GetSpacing(out Native.POINT p);
-        void _11(); void _12(); void _13(); void _14();
+        void _11(); void _12();
+        [PreserveSig] int SelectItem(int index, uint flags);
+        void _14();
         // ab hier IFolderView2
         void _15(); void _16(); void _17(); void _18(); void _19(); void _20(); void _21(); void _22(); void _23(); void _24(); void _25(); void _26();
         [PreserveSig] int GetItem(int index, ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object item);

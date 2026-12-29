@@ -54,7 +54,7 @@ namespace DesktopStreich.Capture
 
         public static IconInfo RenderIcon(ShellItem item)
         {
-            var info = new IconInfo { Name = item.Name };
+            var info = new IconInfo { Source = item, Name = item.Name };
             // Innenabstand des Explorers über dem Symbol, den die gemeldete Position nicht enthält.
             int pad = item.IconRect.Height / 9;
             IntPtr bmp;

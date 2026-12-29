@@ -54,7 +54,17 @@ namespace DesktopStreich.Capture
                 snap.Wallpapers = drawn;
                 foreach (var item in items) snap.Icons.Add(FallbackRenderer.RenderIcon(item));
             }
-            foreach (var item in items) item.Dispose();
+            foreach (var item in items)
+            {
+                IconInfo info = snap.Icons.Find(delegate(IconInfo i) { return i.Source == item; });
+                if (info != null)
+                {
+                    int bottom = info.Label != null ? info.Label.Bounds.Bottom : info.Icon.Bounds.Bottom;
+                    info.Cell = Rectangle.FromLTRB(item.LabelArea.Left, item.IconRect.Top, item.LabelArea.Right, bottom + 3);
+                    info.ShellId = item.ShellId;
+                }
+                item.Dispose();
+            }
 
             snap.Taskbars = TaskbarReader.Read(snap.Bounds);
             return snap;
@@ -105,9 +115,9 @@ namespace DesktopStreich.Capture
         static void SplitIconLayer(DesktopSnapshot snap, PixelBuffer layer, List<ShellItem> items)
         {
             // Erst alle Symbole ausschneiden, dann die Schriftzüge aus dem, was übrig bleibt.
-            foreach (var it in items) FindSplit(layer, it);
+            foreach (var it in items) { HighlightRemover.Clean(layer, it); FindSplit(layer, it); }
             foreach (var it in items)
-                snap.Icons.Add(new IconInfo { Name = it.Name, Icon = Cut(layer, it.IconRect) });
+                snap.Icons.Add(new IconInfo { Source = it, Name = it.Name, Icon = Cut(layer, it.IconRect) });
             for (int i = 0; i < items.Count; i++)
                 snap.Icons[i].Label = Cut(layer, items[i].LabelArea);
             snap.Icons.RemoveAll(delegate(IconInfo i) { return i.Icon == null && i.Label == null; });
