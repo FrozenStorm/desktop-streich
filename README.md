@@ -6,6 +6,10 @@ Bis dahin funktionieren offene Fenster und die echte Taskleiste ganz normal. Bei
 Klick markiert, Doppelklick öffnet das echte Programm, auch bei Raupen. Fenster liegen immer vor dem Streich.
 **Ctrl+Alt+F12 beendet jederzeit** (und nur das, ESC bewirkt nichts). Am echten Desktop wird nichts verändert, es wird nur gelesen.
 
+## Herunterladen
+
+[DesktopStreich.exe (neueste Version)](https://github.com/FrozenStorm/desktop-streich/releases/latest/download/DesktopStreich.exe), nichts zu installieren. Die EXE ist nicht signiert, Windows kann beim ersten Start warnen.
+
 ## Bauen und starten
 
     powershell -ExecutionPolicy Bypass -File build.ps1          # erzeugt bin\DesktopStreich.exe
@@ -41,3 +45,7 @@ Neue Animation: Klasse mit `IDesktopAnimation` (`Start`, `Update`, `Stop`) in `s
 - Automatisch ausgeblendete Taskleisten werden nicht ersetzt.
 - Pixelgenau ist der Nachbau auf Windows 11 ab 24H2 (dort liegen die Icons auf einer eigenen Ebene). Ältere Versionen nutzen den Ersatzweg: Hintergrund, Icons und Schrift werden neu gezeichnet, sehr ähnlich, aber ohne Verknüpfungspfeile.
 - Getestet mit zwei Monitoren bei 100 % Skalierung.
+
+## Neue Version veröffentlichen
+
+`AssemblyVersion` in `src/Program.cs` und den Text in `RELEASE.md` anpassen, dann einen Tag wie `v1.0.1` pushen. GitHub baut die EXE und legt das Release an.

@@ -1,0 +1,30 @@
+# Ein Tag wie v1.0.0 baut die EXE und veröffentlicht sie als Release.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Bauen
+        shell: powershell
+        run: .\build.ps1
+      - name: Release anlegen
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = $tag.TrimStart('v')
+          $exe = 'bin\DesktopStreich.exe'
+          $built = (Get-Item $exe).VersionInfo.FileVersion
+          if ($built -ne "$version.0") { throw "Version der EXE ($built) passt nicht zum Tag $tag" }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          $notes = [IO.File]::ReadAllText("$PWD\RELEASE.md", [Text.Encoding]::UTF8) + "`n`nSHA-256: ``$hash```n"
+          [IO.File]::WriteAllText("$PWD\bin\notes.md", $notes, (New-Object Text.UTF8Encoding $false))
+          gh release create $tag $exe --verify-tag --title $version --notes-file bin\notes.md
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
