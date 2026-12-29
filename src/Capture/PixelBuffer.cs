@@ -51,6 +51,65 @@ namespace DesktopStreich.Capture
             return r < 0 ? Rectangle.Empty : Rectangle.FromLTRB(l, t, r + 1, b + 1);
         }
 
+        /// Bilineare Abtastung; Pixelmitten liegen bei .5, ausserhalb ist alles transparent.
+        public int Sample(double x, double y)
+        {
+            x -= 0.5; y -= 0.5;
+            int x0 = (int)Math.Floor(x), y0 = (int)Math.Floor(y);
+            int fx = (int)((x - x0) * 256), fy = (int)((y - y0) * 256);
+            int a = Get(x0, y0), b = Get(x0 + 1, y0), c = Get(x0, y0 + 1), d = Get(x0 + 1, y0 + 1);
+            if ((a | b | c | d) == 0) return 0;
+            int result = 0;
+            for (int s = 0; s < 32; s += 8)
+            {
+                int top = ((a >> s) & 255) * (256 - fx) + ((b >> s) & 255) * fx;
+                int bottom = ((c >> s) & 255) * (256 - fx) + ((d >> s) & 255) * fx;
+                result |= ((top * (256 - fy) + bottom * fy + 32768) >> 16) << s;
+            }
+            return result;
+        }
+
+        int Get(int x, int y) { return x < 0 || y < 0 || x >= Width || y >= Height ? 0 : Data[y * Width + x]; }
+
+        /// Vormultiplizierte Farbe über den vorhandenen Pixel legen.
+        public void Blend(int x, int y, int color)
+        {
+            int i = y * Width + x, old = Data[i], inverse = 255 - (int)((uint)color >> 24);
+            if (old == 0 || inverse == 0) { Data[i] = color; return; }
+            int result = 0;
+            for (int s = 0; s < 32; s += 8)
+                result |= Math.Min(255, ((color >> s) & 255) + (((old >> s) & 255) * inverse + 127) / 255) << s;
+            Data[i] = result;
+        }
+
+        /// Kreis mit geglättetem Rand.
+        public void Disc(double cx, double cy, double radius, int r, int g, int b, double opacity)
+        {
+            Line(cx, cy, cx, cy, radius, r, g, b, opacity);
+        }
+
+        public void Line(double x1, double y1, double x2, double y2, double radius, int r, int g, int b)
+        {
+            Line(x1, y1, x2, y2, radius, r, g, b, 1);
+        }
+
+        void Line(double x1, double y1, double x2, double y2, double radius, int r, int g, int b, double opacity)
+        {
+            if (radius <= 0) return;
+            int left = Math.Max(0, (int)(Math.Min(x1, x2) - radius - 1)), right = Math.Min(Width - 1, (int)(Math.Max(x1, x2) + radius + 1));
+            int top = Math.Max(0, (int)(Math.Min(y1, y2) - radius - 1)), bottom = Math.Min(Height - 1, (int)(Math.Max(y1, y2) + radius + 1));
+            double dx = x2 - x1, dy = y2 - y1, len = dx * dx + dy * dy;
+            for (int y = top; y <= bottom; y++)
+                for (int x = left; x <= right; x++)
+                {
+                    double px = x + 0.5 - x1, py = y + 0.5 - y1;
+                    double t = len == 0 ? 0 : Math.Max(0, Math.Min(1, (px * dx + py * dy) / len));
+                    double ex = px - t * dx, ey = py - t * dy;
+                    double a = Math.Max(0, Math.Min(1, radius + 0.5 - Math.Sqrt(ex * ex + ey * ey))) * opacity;
+                    if (a > 0) Blend(x, y, (int)(a * 255) << 24 | (int)(a * r) << 16 | (int)(a * g) << 8 | (int)(a * b));
+                }
+        }
+
         public BitmapSource ToBitmap()
         {
             var bmp = BitmapSource.Create(Width, Height, 96, 96, PixelFormats.Pbgra32, null, Data, Width * 4);

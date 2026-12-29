@@ -44,7 +44,7 @@ static class Vergleich
         }
 
         var sw = Stopwatch.StartNew();
-        Process p = Start(exe, "", sw);
+        Process p = Start(exe, "--still", sw);
         Thread.Sleep(700);
         var ist = new Bitmap(v.Width, v.Height, PixelFormat.Format32bppRgb);
         using (var g = Graphics.FromImage(ist)) g.CopyFromScreen(v.X, v.Y, 0, 0, v.Size);
@@ -52,14 +52,18 @@ static class Vergleich
         ist.Save(Path.Combine(dir, "nachbau.png"));
         ok &= Escape(p, "ESC mit Fokus");
 
-        p = Start(exe, "--demo", Stopwatch.StartNew());
-        Thread.Sleep(600);
+        // Vollast: viele Raupen und beide Taskleisten schmelzen.
+        string fps = Path.Combine(dir, "bildrate.txt");
+        File.Delete(fps);
+        p = Start(exe, "--ab 24 --messen \"" + fps + "\"", Stopwatch.StartNew());
+        Thread.Sleep(1500);
         SetForegroundWindow(before); // Fokus wegnehmen
-        Thread.Sleep(400);
+        Thread.Sleep(4500);
         using (var g = Graphics.FromImage(ist)) g.CopyFromScreen(v.X, v.Y, 0, 0, v.Size);
-        ist.Save(Path.Combine(dir, "demo.png"));
+        ist.Save(Path.Combine(dir, "streich.png"));
         int pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid);
-        ok &= Escape(p, "ESC während Animation" + (pid == p.Id ? " (Fokus blieb beim Nachbau)" : " ohne Fokus"));
+        ok &= Escape(p, "ESC während des Streichs" + (pid == p.Id ? " (Fokus blieb beim Nachbau)" : " ohne Fokus"));
+        Console.WriteLine(File.Exists(fps) ? File.ReadAllText(fps) : "keine Messung (hart beendet)");
 
         p = Process.Start(exe);
         Thread.Sleep(150);

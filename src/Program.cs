@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -16,8 +17,11 @@ using DesktopStreich.Scene;
 namespace DesktopStreich
 {
     /// Optionen:
-    ///   --demo            kleine Beispielanimation (Beweis, dass das Grundgerüst trägt)
+    ///   --still           nur der Nachbau, ohne Animationen
+    ///   --vorschau ORDNER SEKUNDE...  Einzelbilder des Streichs speichern, ohne Vollbild
     ///   --fallback        Ersatzweg für ältere Windows-Versionen erzwingen
+    ///   --ab SEKUNDE      zu einer späteren Stelle des Streichs vorspulen
+    ///   --messen DATEI    Bildrate beim Beenden speichern
     ///   --export ORDNER   erkannte Elemente als PNG + Liste speichern, ohne Vollbild
     static class Program
     {
@@ -55,10 +59,25 @@ namespace DesktopStreich
 
             var scene = new DesktopScene(snapshot);
             var animator = new Animator(scene);
-            // Hier werden später die Animationen eingehängt.
-            if (args.Contains("--demo")) animator.Play(new WaveDemo());
+            if (!args.Contains("--still")) Prank.Schedule(scene, animator, new Random());
 
-            return app.Run(new StageWindow(scene, animator));
+            int preview = Array.IndexOf(args, "--vorschau");
+            if (preview >= 0 && preview + 2 < args.Length)
+            {
+                Preview.Render(scene, animator, args[preview + 1], args.Skip(preview + 2).ToArray());
+                return 0;
+            }
+
+            int from = Array.IndexOf(args, "--ab");
+            if (from >= 0 && from + 1 < args.Length)
+                animator.FastForward(double.Parse(args[from + 1], CultureInfo.InvariantCulture));
+
+            int code = app.Run(new StageWindow(scene, animator));
+            int measure = Array.IndexOf(args, "--messen");
+            if (measure >= 0 && measure + 1 < args.Length)
+                File.WriteAllText(args[measure + 1], string.Format(CultureInfo.InvariantCulture,
+                    "{0:0} Bilder/s, langsamster Rechenschritt {1:0.0} ms", animator.Frames / Math.Max(0.001, animator.Seconds), animator.SlowestStep));
+            return code;
         }
     }
 }

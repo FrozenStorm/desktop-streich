@@ -14,6 +14,7 @@ namespace DesktopStreich.Scene
         public readonly List<SceneIcon> Icons = new List<SceneIcon>();
         public readonly List<SceneTaskbar> Taskbars = new List<SceneTaskbar>();
         internal readonly Canvas Root;
+        int _raised;
         readonly List<SceneElement> _all = new List<SceneElement>();
 
         public DesktopScene(DesktopSnapshot s)
@@ -42,11 +43,14 @@ namespace DesktopStreich.Scene
         public SceneElement Add(string name, ElementKind kind, Sprite sprite)
         {
             var e = new SceneElement(name, kind, sprite);
-            Panel.SetZIndex(e.Visual, (int)kind);
+            Panel.SetZIndex(e.Visual, (int)kind * 10000);
             _all.Add(e);
             Root.Children.Add(e.Visual);
             return e;
         }
+
+        /// Über alle anderen Icons und Schriftzüge legen, aber unter die Taskleiste.
+        public void Raise(SceneElement e) { Panel.SetZIndex(e.Visual, (int)ElementKind.Label * 10000 + ++_raised); }
 
         public void Remove(SceneElement e)
         {
@@ -73,6 +77,50 @@ namespace DesktopStreich.Scene
         {
             foreach (var p in parts) Remove(p);
             e.Visible = true;
+        }
+
+        /// Übliche Icongrösse in Pixeln, Massstab für Effekte bei unterschiedlicher Skalierung.
+        public double IconSize
+        {
+            get
+            {
+                double max = 0;
+                foreach (var i in Icons) if (i.Icon != null) max = Math.Max(max, Math.Max(i.Icon.Width, i.Icon.Height));
+                return max > 0 ? max : 48;
+            }
+        }
+
+        /// Monitor, auf dem ein Punkt liegt (sonst der nächste).
+        public Rectangle MonitorAt(double x, double y)
+        {
+            Rectangle best = Rectangle.Empty;
+            double distance = double.MaxValue;
+            foreach (var w in Snapshot.Wallpapers)
+            {
+                Rectangle r = w.Bounds;
+                double dx = Math.Max(0, Math.Max(r.Left - x, x - r.Right)), dy = Math.Max(0, Math.Max(r.Top - y, y - r.Bottom));
+                if (dx + dy >= distance) continue;
+                distance = dx + dy;
+                best = r;
+            }
+            return best;
+        }
+
+        /// Monitorfläche ohne noch vorhandene Taskleiste.
+        public Rectangle FreeArea(double x, double y)
+        {
+            Rectangle m = MonitorAt(x, y);
+            foreach (var t in Taskbars)
+            {
+                if (t.Gone) continue;
+                var b = new Rectangle((int)t.Bar.HomeX, (int)t.Bar.HomeY, t.Bar.Width, t.Bar.Height);
+                if (!m.IntersectsWith(b)) continue;
+                if (b.Width >= b.Height)
+                    m = b.Top - m.Top < m.Bottom - b.Bottom ? Rectangle.FromLTRB(m.Left, b.Bottom, m.Right, m.Bottom) : Rectangle.FromLTRB(m.Left, m.Top, m.Right, b.Top);
+                else
+                    m = b.Left - m.Left < m.Right - b.Right ? Rectangle.FromLTRB(b.Right, m.Top, m.Right, m.Bottom) : Rectangle.FromLTRB(m.Left, m.Top, b.Left, m.Bottom);
+            }
+            return m;
         }
 
         internal void Apply() { foreach (var e in _all) e.Apply(); }

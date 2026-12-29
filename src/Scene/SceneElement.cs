@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using DesktopStreich.Capture;
 using Image = System.Windows.Controls.Image;
 
@@ -28,6 +29,7 @@ namespace DesktopStreich.Scene
         internal readonly Image Visual;
         readonly MatrixTransform _transform = new MatrixTransform();
         bool _smooth;
+        WriteableBitmap _live;
 
         public int Width { get { return Pixels.Width; } }
         public int Height { get { return Pixels.Height; } }
@@ -51,6 +53,17 @@ namespace DesktopStreich.Scene
         public void Reset()
         {
             X = HomeX; Y = HomeY; ScaleX = ScaleY = 1; Rotation = 0; PivotX = PivotY = 0.5; Opacity = 1; Visible = true;
+        }
+
+        /// Nach Änderungen an Pixels aufrufen, damit sie sichtbar werden.
+        public void Refresh()
+        {
+            if (_live == null)
+            {
+                _live = new WriteableBitmap(Width, Height, 96, 96, PixelFormats.Pbgra32, null);
+                Visual.Source = _live;
+            }
+            _live.WritePixels(new Int32Rect(0, 0, Width, Height), Pixels.Data, Width * 4, 0);
         }
 
         internal void Apply()
@@ -87,5 +100,6 @@ namespace DesktopStreich.Scene
     {
         public SceneElement Bar;
         public List<TaskbarPart> Parts;
+        public bool Gone; // weggeschmolzen, Fläche ist frei
     }
 }

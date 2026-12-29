@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Windows.Media;
 using DesktopStreich.Scene;
 
@@ -22,6 +23,8 @@ namespace DesktopStreich.Animation
 
         readonly DesktopScene _scene;
         readonly List<Entry> _entries = new List<Entry>();
+        public int Frames;
+        public double Seconds, SlowestStep; // Messwerte für den Test
         TimeSpan _last;
         bool _running;
 
@@ -46,6 +49,21 @@ namespace DesktopStreich.Animation
             if (now == _last) return; // WPF meldet dasselbe Bild manchmal doppelt
             double delta = _last == TimeSpan.Zero ? 0 : Math.Min(0.1, (now - _last).TotalSeconds);
             _last = now;
+            Frames++;
+            Seconds += delta;
+            var watch = Stopwatch.StartNew();
+            Step(delta);
+            SlowestStep = Math.Max(SlowestStep, watch.Elapsed.TotalMilliseconds);
+        }
+
+        /// Ohne Darstellung vorspulen.
+        public void FastForward(double seconds)
+        {
+            for (; seconds > 0; seconds -= 1 / 30.0) Step(1 / 30.0);
+        }
+
+        public void Step(double delta)
+        {
             if (_entries.Count == 0) return;
 
             foreach (var x in _entries.ToArray())
